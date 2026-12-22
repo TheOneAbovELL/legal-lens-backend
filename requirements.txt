@@ -11,7 +11,7 @@ pydantic-settings==2.11.0
 httpx==0.28.1
 
 # ---- orchestration ----
-langgraph==1.0.7
+langgraph==1.0.10rc1
 
 # ---- retrieval / ML ----
 qdrant-client==1.16.2
