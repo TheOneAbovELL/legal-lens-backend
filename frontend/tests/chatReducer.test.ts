@@ -62,6 +62,9 @@ describe("chatReducer", () => {
     let s = send();
     const feed = (event: StreamEvent) => { s = chatReducer(s, { type: "event", event, assistantId: "a1" }); };
     feed({ type: "token", content: "Bad draft [C9]", attempt: 0 });
+    feed({ type: "status", message: "answer failed verification; regenerating", attempt: 1 });
+    expect(s.messages[1]?.content).toBe("");
+    expect(s.phase).toBe("generating");
     feed({ type: "token", content: "Good ", attempt: 1 });
     feed({ type: "token", content: "draft [C1]", attempt: 1 });
     expect(s.messages[1]?.content).toBe("Good draft [C1]");

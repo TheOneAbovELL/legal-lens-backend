@@ -25,7 +25,8 @@ _ERRORS = responses(401, 404, 413, 422, 429, 502, 503, 504)
 SSE_DOC = (
     "Server-Sent Events: one JSON object per `data:` line, in order: `start` (request/conversation ids), `intent`, "
     "`safety`, `complexity`, `analysis`, `plan`, `retrieval`, `reranking`, `evidence`, `bns_alert`, `token`… "
-    "(real provider deltas), `citation`…, `validation`, then `complete` (full result incl. `message_id`) or `error`. "
+    "(real provider deltas; a `status` event with `attempt` means the draft failed verification: discard it, a new "
+    "one follows), `citation`…, `validation`, then `complete` (full result incl. `message_id`) or `error`. "
     "Test it with `python scripts/test_stream.py`; Swagger buffers SSE and shows the raw events only after the "
     "stream ends."
 )
@@ -130,11 +131,11 @@ async def chat_stream(body: ChatBody, container: ContainerDep, user: OptionalUse
     "/query/stream",
     dependencies=[RateLimited],
     deprecated=True,
-    summary="Legacy plain-text token stream",
-    description="Kept for clients of the previous API. Streams only answer text (real LLM tokens). "
+    summary="Legacy plain-text answer",
+    description="Kept for clients of the previous API. Returns only the answer text, once it is verified. "
     "Use `/api/v1/chat/stream` instead.",
     response_class=StreamingResponse,
-    responses={**_ERRORS, 200: {"description": "text/plain token stream",
+    responses={**_ERRORS, 200: {"description": "text/plain answer",
                                 "content": {"text/plain": {"example": "Section 420 IPC punishes cheating…"}}}},
 )
 async def legacy_query_stream(body: ChatBody, container: ContainerDep, user: OptionalUser) -> StreamingResponse:
@@ -144,8 +145,9 @@ async def legacy_query_stream(body: ChatBody, container: ContainerDep, user: Opt
     async def text_tokens():  # type: ignore[no-untyped-def]
         async for event in container.chat.stream(request_id(), query, options, user=user,
                                                  conversation_id=body.session_id):
-            if event["type"] == "token":
-                yield event["content"]
+            # Plain text cannot retract a rejected draft, so only the verified answer is sent.
+            if event["type"] == "complete":
+                yield event.get("answer") or ""
             elif event["type"] == "error":
                 yield f"\n[error: {event['message']}]"
 

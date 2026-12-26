@@ -43,6 +43,7 @@ def make_settings(tmp_path: Path, **overrides: object) -> Settings:
         "neo4j_enabled": False,
         "llm_api_key": "test-key",
         "llm_backoff": 0.0,
+        "safety_llm_review": False,  # would consume scripted answers; enabled by the tests that cover it
         "rate_limit_enabled": False,
         "jwt_secret_key": "test-secret-key-that-is-long-enough-1234",
         "evaluation_results_path": tmp_path / "missing.json",

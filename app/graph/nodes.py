@@ -45,6 +45,7 @@ from app.services.generation import (
 )
 from app.services.legal_mapping import LegalProvisionMapper, base_section
 from app.services.safety import SafetyGuard
+from app.services.safety_review import SafetyReviewer
 from app.services.session_memory import SessionMemory, resolve_follow_up
 
 MAX_MAPPINGS = 6
@@ -71,6 +72,7 @@ class PipelineServices:
     max_regenerations: int = 1
     evidence_min_term_coverage: float = 0.34
     evidence_min_dense_score: float = 0.6
+    safety_reviewer: SafetyReviewer | None = None
 
 
 def _stream_writer():  # type: ignore[no-untyped-def]
@@ -114,10 +116,13 @@ class PipelineNodes:
     async def safety(self, state: PipelineState) -> dict[str, Any]:
         t = time.perf_counter()
         result = self.s.safety_guard.check(state.normalized_query)
+        small_talk = state.intent is not None and state.intent.intent == Intent.SMALL_TALK
+        if self.s.safety_reviewer is not None and state.options.allow_llm and not small_talk:
+            result = await self.s.safety_reviewer.review(state.normalized_query, result)
         update: dict[str, Any] = {"safety": result, "timings_ms": {"safety": _ms(t)}}
         if result.decision == SafetyDecision.REFUSE:
             update["route"] = Route.REFUSE
-        elif state.intent and state.intent.intent == Intent.SMALL_TALK:
+        elif small_talk:
             update["route"] = Route.SMALL_TALK
         if result.jurisdiction_note:
             update["warnings"] = [result.jurisdiction_note]
@@ -382,7 +387,6 @@ class PipelineNodes:
         validation = validate_output(state.generation.text, state.context, state.mappings, state.entities)
         can_retry = (
             not validation.valid
-            and not state.options.streaming
             and state.regenerations < self.s.max_regenerations
         )
         if can_retry:

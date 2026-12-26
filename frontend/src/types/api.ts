@@ -222,7 +222,8 @@ export type StreamEvent =
   | { type: "reranking"; reranker: string | null; count: number }
   | { type: "evidence"; count: number; context_tokens: number; citations: Citation[] }
   | { type: "bns_alert"; mappings: Record<string, unknown>[] }
-  | { type: "status"; message: string }
+  // `attempt` is present when the streamed draft failed verification and must be discarded.
+  | { type: "status"; message: string; attempt?: number }
   | { type: "token"; content: string; attempt?: number }
   | ({ type: "citation" } & Citation)
   | { type: "validation"; valid: boolean; warnings: string[]; invalid_citation_ids: string[] }

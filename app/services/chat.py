@@ -132,7 +132,9 @@ class ChatService:
                     yield {**event, "conversation_id": exchange.conversation_id, "persisted": exchange.persisting,
                            "user_message_id": exchange.user_message_id}
                     continue
-                if kind == "token":
+                if kind == "status" and "attempt" in event:
+                    partial.clear()  # the draft was rejected: never persist it
+                elif kind == "token":
                     partial.append(event.get("content", ""))
                 elif kind == "complete":
                     result = PipelineResult.model_validate({**event, "evidence": []})

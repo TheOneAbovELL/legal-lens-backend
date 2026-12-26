@@ -4113,7 +4113,7 @@
     },
     "/api/v1/chat/stream": {
       "post": {
-        "description": "Server-Sent Events: one JSON object per `data:` line, in order: `start` (request/conversation ids), `intent`, `safety`, `complexity`, `analysis`, `plan`, `retrieval`, `reranking`, `evidence`, `bns_alert`, `token`… (real provider deltas), `citation`…, `validation`, then `complete` (full result incl. `message_id`) or `error`. Test it with `python scripts/test_stream.py`; Swagger buffers SSE and shows the raw events only after the stream ends.",
+        "description": "Server-Sent Events: one JSON object per `data:` line, in order: `start` (request/conversation ids), `intent`, `safety`, `complexity`, `analysis`, `plan`, `retrieval`, `reranking`, `evidence`, `bns_alert`, `token`… (real provider deltas; a `status` event with `attempt` means the draft failed verification: discard it, a new one follows), `citation`…, `validation`, then `complete` (full result incl. `message_id`) or `error`. Test it with `python scripts/test_stream.py`; Swagger buffers SSE and shows the raw events only after the stream ends.",
         "operationId": "chat_stream_api_v1_chat_stream_post",
         "requestBody": {
           "content": {
@@ -4165,7 +4165,7 @@
                 "example": "data: {\"type\": \"start\", \"request_id\": \"...\", \"conversation_id\": \"...\"}\n\ndata: {\"type\": \"token\", \"content\": \"Section\"}\n\ndata: {\"type\": \"complete\", \"status\": \"complete\", \"message_id\": \"...\", \"answer\": \"...\", \"citations\": [...]}\n\n"
               }
             },
-            "description": "Server-Sent Events: one JSON object per `data:` line, in order: `start` (request/conversation ids), `intent`, `safety`, `complexity`, `analysis`, `plan`, `retrieval`, `reranking`, `evidence`, `bns_alert`, `token`… (real provider deltas), `citation`…, `validation`, then `complete` (full result incl. `message_id`) or `error`. Test it with `python scripts/test_stream.py`; Swagger buffers SSE and shows the raw events only after the stream ends."
+            "description": "Server-Sent Events: one JSON object per `data:` line, in order: `start` (request/conversation ids), `intent`, `safety`, `complexity`, `analysis`, `plan`, `retrieval`, `reranking`, `evidence`, `bns_alert`, `token`… (real provider deltas; a `status` event with `attempt` means the draft failed verification: discard it, a new one follows), `citation`…, `validation`, then `complete` (full result incl. `message_id`) or `error`. Test it with `python scripts/test_stream.py`; Swagger buffers SSE and shows the raw events only after the stream ends."
           },
           "401": {
             "content": {
@@ -5171,7 +5171,7 @@
     "/api/v1/query/stream": {
       "post": {
         "deprecated": true,
-        "description": "Kept for clients of the previous API. Streams only answer text (real LLM tokens). Use `/api/v1/chat/stream` instead.",
+        "description": "Kept for clients of the previous API. Returns only the answer text, once it is verified. Use `/api/v1/chat/stream` instead.",
         "operationId": "legacy_query_stream_api_v1_query_stream_post",
         "requestBody": {
           "content": {
@@ -5223,7 +5223,7 @@
                 "example": "Section 420 IPC punishes cheating…"
               }
             },
-            "description": "text/plain token stream"
+            "description": "text/plain answer"
           },
           "401": {
             "content": {
@@ -5367,7 +5367,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Legacy plain-text token stream",
+        "summary": "Legacy plain-text answer",
         "tags": [
           "Chat"
         ]

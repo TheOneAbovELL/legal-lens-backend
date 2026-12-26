@@ -163,3 +163,37 @@ async def test_profile_override_and_disabled_routing(tmp_path: Path) -> None:
         assert forced.metadata.retrieval_profile == "FAST"
     finally:
         await c.shutdown()
+
+
+async def test_streaming_regenerates_a_rejected_draft(tmp_path: Path) -> None:
+    llm = ScriptedLLM(["Wrong, see Section 999 [C42].", "Corrected answer about cheating [C1]."])
+    c = make_container(make_settings(tmp_path), llm)
+    await c.startup()
+    await ingest_corpus(c)
+    try:
+        events = [e async for e in c.pipeline.stream("r", "What is the punishment under Section 420 IPC?", PipelineOptions())]
+        status = next(i for i, e in enumerate(events) if e["type"] == "status")
+        assert events[status]["attempt"] == 1
+        assert {e["attempt"] for e in events[:status] if e["type"] == "token"} == {0}
+        retry = [e for e in events[status:] if e["type"] == "token"]
+        assert {e["attempt"] for e in retry} == {1}
+        assert "".join(e["content"] for e in retry).strip() == events[-1]["answer"] == "Corrected answer about cheating [C1]."
+        assert next(e for e in events if e["type"] == "validation")["valid"] is True
+        assert len(llm.requests) == 2
+    finally:
+        await c.shutdown()
+
+
+@pytest.mark.parametrize("allow_llm", [True, False])
+async def test_safety_review_refuses_before_retrieval(tmp_path: Path, allow_llm: bool) -> None:
+    llm = ScriptedLLM(json_answer='{"decision": "refuse", "category": "personal_advice"}')
+    c = make_container(make_settings(tmp_path, safety_llm_review=True), llm)
+    await c.startup()
+    await ingest_corpus(c)
+    try:
+        mode = PipelineMode.ANSWER if allow_llm else PipelineMode.SEARCH
+        result = await run(c, "If you were me, would you take the plea deal?", mode=mode, allow_llm=allow_llm)
+        assert result.refused is allow_llm and len(llm.requests) == int(allow_llm)
+        assert not allow_llm or result.metadata.candidates == 0
+    finally:
+        await c.shutdown()

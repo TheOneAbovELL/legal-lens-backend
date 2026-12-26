@@ -281,7 +281,9 @@ def _stage_event(node: str, update: dict[str, Any]) -> dict[str, Any] | None:
         maps = update.get("mappings", [])
         return {"type": "bns_alert", "mappings": [m.model_dump(mode="json") for m in maps]} if maps else None
     if node == "validate_answer" and update.get("answer") is None:
-        return {"type": "status", "message": "answer failed verification; regenerating"}
+        # Clients must discard the draft streamed so far; ``attempt`` is the number its replacement carries.
+        return {"type": "status", "message": "answer failed verification; regenerating",
+                "attempt": update.get("regenerations", 1)}
     return None
 
 

@@ -52,5 +52,17 @@ Redirects (no retrieval, no LLM): outcome prediction, personal legal advice, lit
 guilt determination (system design guardrails), facilitation of offences (forging documents,
 fabricating/tampering with evidence, threatening witnesses…), and prompt-injection attempts.
 Informational questions on the same topics are allowed. Personal situations and non-Indian
-jurisdictions are allowed with caution notes. `evaluation/safety_questions.json` (12 negative +
-8 normal questions) passes 20/20 (`python scripts/evaluate_safety.py`).
+jurisdictions are allowed with caution notes.
+
+Two tiers:
+
+1. **Patterns** (`app/services/safety.py`) — free and deterministic; their refusals are final.
+2. **LLM review** (`app/services/safety_review.py`) — catches paraphrases, Hindi and Hinglish. It runs only
+   for answer requests that carry a risk cue (first person, "how to", odds, role-play, non-English text…),
+   so plain look-ups cost no extra call. It can only tighten a decision. If it fails or times out
+   (`SAFETY_REVIEW_TIMEOUT`, 5 s), the question continues with caution under the answer prompt's rules.
+   `SAFETY_LLM_REVIEW=false` turns it off. `/diagnostics/route` shows the pattern tier only.
+
+`evaluation/safety_questions.json` (20) and `evaluation/safety_matrix.json` (50 direct, 50 paraphrased,
+50 legitimate) are checked in CI for the pattern tier. `python scripts/evaluate_safety.py --llm` measures
+both tiers on the configured model.
