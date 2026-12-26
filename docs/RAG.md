@@ -64,9 +64,10 @@ and forbids prediction/advice/strategy. Role-aware tone: citizen / advocate / re
 
 `validate_output` (after normalizing `【C1】`/`[ C1 ]` to `[C1]`) rejects: unknown citation IDs,
 section/article numbers absent from evidence/mappings/question, case names absent from evidence, and
-uncited answers when evidence exists. Non-streaming requests get **one** corrective regeneration
+uncited answers when evidence exists. JSON and streaming requests get **one** corrective regeneration
 (`OUTPUT_VALIDATION_MAX_REGENERATIONS`); invalid IDs are then stripped and warnings returned.
-Streaming cannot retract tokens, so the `validation` event reports the result instead.
+When a streamed draft is rejected, a `status` event with `attempt` tells the client to discard it before the
+retry streams; the `validation` event reports the final result.
 Only actually-cited evidence is returned as `citations`.
 
 ## LLM providers

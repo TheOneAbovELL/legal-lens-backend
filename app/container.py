@@ -45,6 +45,7 @@ from app.services.conversations import ConversationService
 from app.services.generation import AnswerGenerator
 from app.services.legal_mapping import LegalProvisionMapper
 from app.services.safety import SafetyGuard
+from app.services.safety_review import SafetyReviewer
 from app.services.session_memory import SessionMemory
 
 logger = get_logger(__name__)
@@ -151,6 +152,9 @@ class Container:
         services = PipelineServices(
             intent_detector=IntentDetector(),
             safety_guard=SafetyGuard(),
+            safety_reviewer=SafetyReviewer(
+                self.llm, timeout=settings.safety_review_timeout, max_tokens=settings.safety_review_max_tokens,
+            ) if settings.safety_llm_review else None,
             complexity_classifier=QueryComplexityClassifier(ComplexityConfig.load(settings.complexity_config_path)),
             profile_selector=self.selector,
             expander=QueryExpander(self.mapper),

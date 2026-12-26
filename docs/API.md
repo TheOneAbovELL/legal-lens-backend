@@ -81,6 +81,7 @@ one JSON object per `data:` line with a `type`:
 | `reranking` | `reranker`, `count` |
 | `evidence` | `count`, `context_tokens`, `citations[]` (selected context) |
 | `bns_alert` | `mappings[]` |
+| `status` | `message`, `attempt` (the draft failed verification: discard the text received so far) |
 | `token`* | `content` (real provider delta), `attempt` (a new number = regeneration restarted) |
 | `citation`* | a `Citation` actually cited by the final answer |
 | `validation` | `valid`, `warnings[]`, `invalid_citation_ids[]` |
@@ -92,7 +93,7 @@ replies are fixed messages delivered as a single `token` event. No reasoning or 
 If the client disconnects mid-stream, a persisted assistant message is stored as `incomplete` with
 the text streamed so far.
 
-`POST /api/v1/query/stream` — deprecated legacy endpoint: plain-text answer tokens only.
+`POST /api/v1/query/stream` — deprecated legacy endpoint: plain-text verified answer, sent once it is complete.
 
 ## Conversations (bearer token required; scoped to the caller)
 * `GET /api/v1/conversations?limit=` → `{conversations: [{id, title, created_at, updated_at, archived_at}], total}` (most recent first).
@@ -155,5 +156,5 @@ Every value is derived from what actually ran, never from configuration.
 | `/chat/` returned `{answer, source}` | same fields plus status, analysis, citations, alerts, persistence ids, metadata; JSON or SSE |
 | stream ended with `done` | ends with `complete` (adds `analysis` event and ids) |
 | `/search` took `?query=` and returned zero-vector results with `"answer": "Generated later"` | JSON body (query param still accepted), structured results |
-| `/query/stream` streamed a template string | deprecated; streams real LLM tokens |
+| `/query/stream` streamed a template string | deprecated; returns the verified answer as plain text |
 | no history | `/api/v1/conversations` (owner-scoped, with stored citations) |

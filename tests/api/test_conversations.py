@@ -128,3 +128,39 @@ async def test_user_message_survives_llm_failure(tmp_path: Path) -> None:
             messages = (await client.get(f"/api/v1/conversations/{cid}/messages", headers=alice)).json()
             assert [m["role"] for m in messages] == ["user", "assistant"]
             assert messages[1]["status"] == "failed" and messages[1]["citations"] == []
+
+
+async def test_rejected_draft_is_never_persisted_or_sent_as_plain_text(tmp_path: Path) -> None:
+    holder: dict[str, Container] = {}
+    llm = ScriptedLLM(["Rejected [C42].", "Verified [C1].", "Rejected [C42].", "Verified [C1].", "Rejected [C42]."])
+
+    def factory(s: Settings) -> Container:
+        holder["c"] = make_container(s, llm)
+        return holder["c"]
+
+    app = create_app(make_settings(tmp_path), container_factory=factory)
+    async with LifespanManager(app):
+        await ingest_corpus(holder["c"])
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://t") as client:
+            alice = await _signup(client, "alice")
+            body = {"query": "Explain Section 420 IPC"}
+
+            async def last_message(resp: httpx.Response) -> dict[str, str]:
+                start = json.loads(resp.text.split("data: ")[1])
+                detail = (await client.get(f"/api/v1/conversations/{start['conversation_id']}", headers=alice)).json()
+                return detail["messages"][1]
+
+            assert (await last_message(await client.post("/api/v1/chat/stream", json=body, headers=alice)))["content"] == "Verified [C1]."
+            assert (await client.post("/api/v1/query/stream", json=body)).text == "Verified [C1]."
+
+            # The retry itself fails: the saved message must not contain the rejected draft.
+            original = llm._next
+
+            def fail_on_retry(request):  # type: ignore[no-untyped-def]
+                if "PREVIOUS DRAFT WAS REJECTED" in request.messages[-1].content:
+                    raise LLMProviderError("down", retryable=False)
+                return original(request)
+
+            llm._next = fail_on_retry  # type: ignore[method-assign]
+            message = await last_message(await client.post("/api/v1/chat/stream", json=body, headers=alice))
+            assert message["status"] == "failed" and "Rejected" not in message["content"]

@@ -178,8 +178,10 @@ function applyEvent(state: ChatState, event: StreamEvent, id: string): ChatState
     case "evidence":
       return { ...state, phase: "generating", stage: { ...state.stage, evidence: event.count } };
     case "bns_alert":
-    case "status":
       return state;
+    case "status":
+      // The draft on screen failed verification: remove it instead of leaving it up until the retry starts.
+      return event.attempt === undefined ? state : patch({ ...state, phase: "generating" }, id, { content: "" });
     case "token": {
       const current = state.messages.find((m) => m.id === id);
       // A regeneration (new attempt number) restarts the draft instead of appending to the rejected one.

@@ -56,7 +56,7 @@ scripts against a running server.
 | Query understanding (entities, intent) | ✓ | – | ✓ diagnostics/route | ✓ |
 | Complexity router | ✓ | ✓ graph routing | ✓ diagnostics/route | ✓ verify #14 |
 | Query expansion / decomposition | ✓ | ✓ | ✓ | ✓ live LLM planner |
-| Safety guard | ✓ questionnaire 20/20 | ✓ graph refusal | ✓ | ✓ verify #15, evaluate_rag |
+| Safety guard | ✓ questionnaire + 150-case matrix | ✓ graph refusal | ✓ | ✓ verify #15, evaluate_rag |
 | IPC↔BNS mapping | ✓ test_legal_mapping | ✓ | ✓ statute/map | ✓ |
 | LangGraph nodes (each) | ✓ test_nodes | ✓ test_pipeline | ✓ | ✓ verify #15 |
 | LLM provider / retry / fallback | ✓ test_llm_router | ✓ | ✓ diagnostics/llm | ✓ LIVE_TESTS, verify #16 |

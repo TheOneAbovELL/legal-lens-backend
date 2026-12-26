@@ -127,7 +127,7 @@ test("TEST 4 — complex query → backend-driven research status → final answ
   // Read the row's text once rather than asserting against a live locator: the stream can finish
   // and unmount the row between the check and the assertion, which fails on a missing element
   // instead of on leaked reasoning. A snapshot keeps the guarantee without the race.
-  const statusText = (await status.count()) > 0 ? await status.first().textContent().catch(() => null) : null;
+  const statusText = (await status.count()) > 0 ? await status.first().textContent({ timeout: 1_000 }).catch(() => null) : null;
   if (statusText) expect(statusText).not.toMatch(/system prompt|reasoning/i);
   await expect(assistant).toHaveAttribute("data-status", "complete", { timeout: 30_000 });
   await expect(assistant).not.toContainText(/system prompt|chain of thought/i);

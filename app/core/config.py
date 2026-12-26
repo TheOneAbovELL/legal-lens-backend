@@ -166,9 +166,16 @@ class Settings(BaseSettings):
     decomposition_max_tokens: int = Field(default=600, ge=64)
     pipeline_timeout: float = Field(default=90.0, gt=0)
 
+    # ---- safety review ----
+    # Second tier behind the pattern guard: an LLM check for questions that carry a risk cue. If it is
+    # unavailable the question proceeds with caution under the answer prompt's own rules.
+    safety_llm_review: bool = True
+    safety_review_timeout: float = Field(default=5.0, gt=0)
+    safety_review_max_tokens: int = Field(default=200, ge=32)
+
     # ---- answer verification ----
     # One bounded regeneration when the answer cites unknown evidence IDs or provisions that
-    # are absent from the evidence (non-streaming responses only).
+    # are absent from the evidence. Streaming clients are told to discard the rejected draft.
     output_validation_max_regenerations: int = Field(default=1, ge=0, le=2)
 
     # ---- MEM-0: short-term, non-persistent session memory ----
