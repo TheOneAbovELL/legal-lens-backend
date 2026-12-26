@@ -28,6 +28,7 @@ ignore = [
     "S101",   # asserts are used for internal invariants and tests
     "B008",   # FastAPI Depends/Query defaults
     "UP040",  # keep TypeAlias style compatible
+    "UP042",  # StrEnum changes str()/format() output of the existing (str, Enum) classes
 ]
 
 [tool.ruff.lint.isort]

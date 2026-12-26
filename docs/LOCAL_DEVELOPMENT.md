@@ -5,7 +5,7 @@ frontend dev server proxies API calls to the backend, so nothing needs editing t
 
 ## Prerequisites
 
-Python 3.12, Node 20+ (22 recommended), git. Optional: Docker, a Groq API key (answers), a Qdrant
+Python 3.12, Node 22+, git. Optional: Docker, a Groq API key (answers), a Qdrant
 Cloud cluster (otherwise the embedded local index under `data/qdrant` is used).
 
 ## One command: `start.sh`
@@ -16,7 +16,7 @@ Cloud cluster (otherwise the embedded local index under `data/qdrant` is used).
 ./start.sh status     # what is running, and the /ready verdict
 ```
 
-It checks Python 3.11+ / Node 20+ / curl, creates `venv` and installs requirements when missing,
+It checks Python 3.11+ / Node 22+ / curl, creates `venv` and installs requirements when missing,
 installs `frontend/node_modules` when missing or outdated, creates `.env` from `.env.example` if
 absent, builds the local index from `data/legal_docs` on first run (embedded mode only), starts
 uvicorn (`--reload`) and Vite, waits for `/health` and the frontend, waits for `/ready` while the

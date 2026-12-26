@@ -13,7 +13,7 @@
 #   & "C:\Program Files\Git\bin\bash.exe" start.sh
 #
 # What "prepare" does (each step is skipped when already done):
-#   1. checks Python >= 3.11, Node >= 20, curl
+#   1. checks Python >= 3.11, Node >= 22, curl
 #   2. creates ./venv and installs requirements.txt (+ requirements-dev.txt)
 #   3. installs frontend/node_modules (again when package-lock.json changed)
 #   4. creates .env from .env.example (you still need to add GROQ_API_KEY)
@@ -136,10 +136,10 @@ prepare() {
   is_wsl && die "This looks like WSL. Run start.sh from Git Bash (Windows) so it uses the project's Windows virtualenv:
     & \"C:\\Program Files\\Git\\bin\\bash.exe\" start.sh      (from PowerShell)"
   command -v curl >/dev/null 2>&1 || die "curl is required (it ships with Git for Windows)"
-  command -v node >/dev/null 2>&1 || die "Node.js 20+ is required: https://nodejs.org"
+  command -v node >/dev/null 2>&1 || die "Node.js 22+ is required: https://nodejs.org"
   command -v npm  >/dev/null 2>&1 || die "npm is required (installed with Node.js)"
   local node_major; node_major="$(node -p 'process.versions.node.split(".")[0]')"
-  (( node_major >= 20 )) || die "Node.js 20+ is required (found $(node -v))"
+  (( node_major >= 22 )) || die "Node.js 22+ is required (found $(node -v))"
   ok "node $(node -v), npm $(npm -v)"
 
   # Python virtualenv
